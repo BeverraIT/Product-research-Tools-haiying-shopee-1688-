@@ -11,6 +11,20 @@ from CTkMessagebox import CTkMessagebox
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 
 
+def _format_data_number_columns(workbook, sheet_names):
+    """Display price (J) and sold pieces (L) with two decimal places."""
+    if 'DATA' not in sheet_names:
+        return False
+    data_sheet = workbook.sheets['DATA']
+    last_row = data_sheet.used_range.last_cell.row
+    if last_row < 3:
+        return False
+    decimal_separator = workbook.app.api.DecimalSeparator
+    for column in ('J', 'L'):
+        data_sheet.range(f'{column}3:{column}{last_row}').api.NumberFormatLocal = f'0{decimal_separator}00'
+    return True
+
+
 # SCRAPE 50 LINK
 class scrape_50_link():
     def __init__(self, canvas, datas):
@@ -106,6 +120,9 @@ class scrape_50_link():
                     raise ValueError('Sheet DATA 50 LINK dan DATA kosong.')
                 if workbook.api.ReadOnly:
                     raise ValueError('File Excel read-only. Tutup file di Excel lalu jalankan ulang.')
+
+                if _format_data_number_columns(workbook, sheet_names):
+                    workbook.save()
 
                 worksheet = workbook.sheets[source_sheet]
                 pending = []
